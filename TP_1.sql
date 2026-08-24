@@ -23,6 +23,13 @@ CREATE TABLE Empleados (
 );
 -- Se usó NUMERIC(10,2) para el sueldo para evitando problemas de redondeo.
 
+-- Creamos la tabla Importes_básicos que estará relacionada en la funcion: func_adicional_cargo
+CREATE TABLE Importes_basicos (
+    cargo INTEGER PRIMARY KEY,
+    importe_basico NUMERIC(10, 2)
+);
+
+
 
 -- Se nos pide impedir que el sueldo aumente más de un 20% en un UPDATE (tiempo BEFORE).
 -- Ahora creamos el Trigger Control_sueldo
@@ -78,3 +85,36 @@ CREATE TRIGGER Adicional_cargo
 AFTER INSERT OR UPDATE OF Cargo ON Empleados
 FOR EACH ROW
 EXECUTE FUNCTION func_adicional_cargo();
+
+
+-- BATERIAS DE PRUEBAS
+INSERT INTO Importes_basicos (cargo, importe_basico) 
+VALUES (90, 100000.00);
+
+-- Resultado esperado: Se inserta correctamente.
+INSERT INTO Empleados (DNI, Legajo, Apellido_Nombres, Cargo, Sueldo)
+VALUES (12345678, 'L-001', 'Perez, Juan', 60, 200000.00);
+
+-- Resultado esperado: ERROR. El DNI no cumple la regla de ser mayor a 0.
+INSERT INTO Empleados (DNI, Legajo, Apellido_Nombres, Cargo, Sueldo)
+VALUES (-5, 'L-002', 'Gomez, Ana', 70, 200000.00);
+
+-- Resultado esperado: ERROR. El cargo 130 no está permitido.
+INSERT INTO Empleados (DNI, Legajo, Apellido_Nombres, Cargo, Sueldo)
+VALUES (87654321, 'L-003', 'Lopez, Luis', 130, 200000.00);
+
+
+-- Juan Perez gana 200,000. El 20% son 40,000. Intentaremos subirle 50,000.
+-- Resultado esperado: ERROR. El trigger lanzará nuestra excepción personalizada.
+UPDATE Empleados 
+SET Sueldo = 250000.00 
+WHERE DNI = 12345678;
+
+
+
+INSERT INTO Empleados (DNI, Legajo, Apellido_Nombres, Cargo, Sueldo)
+VALUES (22334455, 'L-005', 'Ruiz, Carlos', 90, 200000.00);
+-- Verificamos el resultado:
+SELECT * FROM Empleados WHERE DNI = 22334455;
+-- Resultado esperado: El sueldo insertado fue 200.000, pero el SELECT debería mostrar 215000 
+-- (200000 + el 15% del importe básico de 100000).
